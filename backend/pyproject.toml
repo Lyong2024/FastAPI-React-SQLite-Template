@@ -1,0 +1,222 @@
+[project]
+name = "app"
+version = "0.1.0"
+description = ""
+requires-python = ">=3.14,<4.0"
+dependencies = [
+    "fastapi[standard]>=0.141.1,<1.0.0",
+    "python-multipart<1.0.0,>=0.0.27",
+    "email-validator<3.0.0.0,>=2.1.0.post1",
+    "pydantic>=2.13.5",
+    "emails>=1.1.2,<2.0",
+    "jinja2<4.0.0,>=3.1.4",
+    "alembic>=1.19.1,<2.0.0",
+    "httpx<1.0.0,>=0.25.1",
+    "sqlmodel>=0.0.46,<1.0.0",
+    "pydantic-settings<3.0.0,>=2.2.1",
+    "sentry-sdk[fastapi]>=2.70.0,<3.0.0",
+    "pyjwt>=2.15.0,<3.0.0",
+    "pwdlib[argon2,bcrypt]>=0.3.1",
+]
+
+[project.optional-dependencies]
+# PostgreSQL 驱动：win_arm64 无 psycopg-binary wheel，故用环境标记跳过（该平台仅能使用 sqlite/mysql）
+postgres = [
+    'psycopg[binary]>=3.3.6,<4.0.0; sys_platform != "win32" or platform_machine != "ARM64"',
+]
+mysql = [
+    "pymysql>=1.1,<2.0",
+    "cryptography>=43",
+]
+redis = [
+    "redis>=6.0,<8.0",
+]
+all = [
+    'psycopg[binary]>=3.3.6,<4.0.0; sys_platform != "win32" or platform_machine != "ARM64"',
+    "pymysql>=1.1,<2.0",
+    "cryptography>=43",
+    "redis>=6.0,<8.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest<10.0.0,>=7.4.3",
+    "mypy<3.0.0,>=1.8.0",
+    "ty>=0.0.25",
+    "ruff<1.0.0,>=0.16.0",
+    "coverage<8.0.0,>=7.4.3",
+    "import-linter>=2.0,<3.0",
+    "pymysql>=1.1,<2.0",
+    "redis>=6.0,<8.0",
+    "pyyaml>=6.0,<7.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.mypy]
+strict = true
+exclude = ["venv", ".venv", "alembic"]
+
+[tool.ruff]
+target-version = "py314"
+exclude = ["alembic"]
+
+[tool.ruff.lint]
+select = [
+    "E",  # pycodestyle errors
+    "W",  # pycodestyle warnings
+    "F",  # pyflakes
+    "I",  # isort
+    "B",  # flake8-bugbear
+    "C4",  # flake8-comprehensions
+    "UP",  # pyupgrade
+    "ARG001", # unused arguments in functions
+    "T201",   # print statements are not allowed
+]
+ignore = [
+    "E501",  # line too long, handled by black
+    "B008",  # do not perform function calls in argument defaults
+    "W191",  # indentation contains tabs
+    "B904",  # Allow raising exceptions without from e, for HTTPException
+]
+
+[tool.ruff.lint.pyupgrade]
+# Preserve types, even if a file imports `from __future__ import annotations`.
+keep-runtime-typing = true
+
+[tool.coverage.run]
+source = ["app"]
+dynamic_context = "test_function"
+
+[tool.coverage.report]
+show_missing = true
+sort = "-Cover"
+
+[tool.coverage.html]
+show_contexts = true
+
+[tool.ty.terminal]
+error-on-warning = true
+
+[tool.fastapi]
+entrypoint = "app.main:app"
+
+[tool.importlinter]
+root_packages = ["app"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "api 不触碰持久化实现"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["app.api"]
+forbidden_modules = [
+    "sqlalchemy",
+    "sqlmodel",
+    "psycopg",
+    "pymysql",
+    "redis",
+    "app.repositories.sql",
+    "app.persistence.sql",
+]
+
+[[tool.importlinter.contracts]]
+name = "services 不触碰驱动与仓储实现"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["app.services"]
+forbidden_modules = [
+    "sqlalchemy",
+    "sqlmodel",
+    "psycopg",
+    "pymysql",
+    "redis",
+    "app.repositories.sql",
+    "app.persistence",
+]
+
+[[tool.importlinter.contracts]]
+name = "domain 零依赖"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["app.domain"]
+forbidden_modules = [
+    "app",
+    "sqlalchemy",
+    "sqlmodel",
+    "psycopg",
+    "pymysql",
+    "redis",
+]
+
+[[tool.importlinter.contracts]]
+name = "仓储端口不依赖实现与上层"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["app.repositories.ports"]
+forbidden_modules = [
+    "sqlalchemy",
+    "sqlmodel",
+    "psycopg",
+    "pymysql",
+    "redis",
+    "app.persistence",
+    "app.api",
+    "app.services",
+]
+
+[[tool.importlinter.contracts]]
+name = "SQL 仓储实现不依赖上层"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["app.repositories.sql"]
+forbidden_modules = ["app.api", "app.services"]
+
+[[tool.importlinter.contracts]]
+name = "persistence 不依赖上层"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["app.persistence"]
+forbidden_modules = ["app.api", "app.services", "app.repositories"]
+ignore_imports = [
+    # 组合根缝合点：create_uow 的延迟导入（唯一受准例外，§2.2/AC-DB-07）
+    "app.persistence.runtime -> app.repositories.sql.uow",
+]
+
+[[tool.importlinter.contracts]]
+name = "cache 不依赖上层"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["app.cache"]
+forbidden_modules = [
+    "app.api",
+    "app.services",
+    "app.repositories",
+    "app.persistence.sql",
+]
+
+# ---- typo-check configuration (inherited from the template) ----
+[tool.typos.files]
+extend-exclude = [
+    "img/",
+    "uv.lock",
+    "bun.lock",
+    "backend/coverage/",
+    "backend/htmlcov/",
+    "backend/app/frontend/",
+    "frontend/dist/",
+    "frontend/public/assets/images/",
+]
+
+[tool.typos.default]
+extend-ignore-re = [
+    # GitHub usernames in @mentions
+    "@[a-zA-Z0-9](?:-?[a-zA-Z0-9])*",
+    # Name of the package in the PR title
+    "Bump certifi ",
+]
+
+[tool.typos.default.extend-identifiers]
+alls = "alls"

@@ -1,0 +1,44 @@
+# ---- Python / uv ----
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.import_linter_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage/
+dist/
+
+# ---- Local secrets / runtime data ----
+.env
+!.env.example
+backend/database/*.db
+backend/database/*.db-shm
+backend/database/*.db-wal
+backend/database/*.db-journal
+
+# ---- Node / frontend ----
+node_modules/
+backend/app/frontend/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
+frontend/blob-report/
+frontend/openapi.json
+
+# ---- Editors / local tooling ----
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.codegraph/
+.claude/
+.playwright-mcp/
+temp/
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
